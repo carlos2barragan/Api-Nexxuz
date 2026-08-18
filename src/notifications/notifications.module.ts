@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { NotificationsService } from './notifications.service';
+import { NotificationsController } from './notifications.controller';
+import { NotificationsGateway } from './notifications.gateway';
+import { NotificationsProcessor } from './notifications.processor';
+
+@Module({
+  imports: [JwtModule.register({})],
+  controllers: [NotificationsController],
+  providers: [
+    NotificationsService,
+    NotificationsGateway,
+    NotificationsProcessor,
+  ],
+  exports: [NotificationsService],
+})
+export class NotificationsModule {}
