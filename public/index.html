@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus — Playground</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #1a2234;
+      --border: #263142;
+      --text: #e5e7eb;
+      --muted: #8b95a8;
+      --accent: #6d5cff;
+      --accent-2: #8b5cff;
+      --green: #34d399;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 22px; border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky; top: 0; z-index: 10;
+    }
+    header .logo { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    header .logo span {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .badge { font-size: 12px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); color: var(--muted); }
+    .badge.ok { color: var(--green); border-color: var(--green); }
+    .container { max-width: 900px; margin: 0 auto; padding: 22px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    }
+    .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 15px; margin-bottom: 12px; }
+    input, textarea, select {
+      width: 100%; background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 9px 12px; font-size: 14px;
+      margin-bottom: 10px; font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 70px; }
+    button {
+      background: var(--accent); color: white; border: none; border-radius: 8px;
+      padding: 9px 16px; font-size: 14px; cursor: pointer; font-weight: 600;
+    }
+    button:hover { filter: brightness(1.1); }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: transparent; border: 1px solid var(--red); color: var(--red); }
+    button.small { padding: 5px 10px; font-size: 12px; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+    .post { border-bottom: 1px solid var(--border); padding: 14px 0; }
+    .post:last-child { border-bottom: none; }
+    .post .head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 700; font-size: 14px; color: white;
+    }
+    .post .name { font-weight: 600; font-size: 14px; }
+    .post .meta { color: var(--muted); font-size: 12px; }
+    .post .content { font-size: 14px; line-height: 1.5; margin-bottom: 8px; }
+    .post .actions { display: flex; gap: 12px; align-items: center; }
+    .post .actions button { background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 0; }
+    .post .actions button.liked { color: var(--accent); }
+    .tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tag { background: var(--panel-2); border: 1px solid var(--border); color: var(--accent); font-size: 11px; padding: 2px 8px; border-radius: 99px; }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--panel-2);
+      border: 1px solid var(--accent); border-radius: 10px; padding: 12px 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4); display: none; z-index: 100; font-size: 13px;
+    }
+    .error { color: var(--red); font-size: 13px; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hidden { display: none; }
+    .comment { margin-left: 20px; padding: 8px 0; border-left: 2px solid var(--border); padding-left: 12px; font-size: 13px; }
+    .comments-box { margin-top: 8px; }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; }
+    .n-item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .n-item.unread { border-left: 3px solid var(--accent); padding-left: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">🕸️ <span>Nexus</span> Playground</div>
+    <div class="flex-between" style="gap:12px">
+      <span id="conn" class="badge">API: probando…</span>
+      <span id="ws" class="badge">WS: —</span>
+      <span id="whoami" class="badge"></span>
+      <button id="logoutBtn" class="ghost small hidden" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- AUTH -->
+    <div id="authPanel" class="card hidden">
+      <h3>🔐 Autenticación</h3>
+      <div class="row">
+        <div>
+          <input id="regName" placeholder="Nombre" />
+          <input id="regEmail" placeholder="Email" />
+          <input id="regUser" placeholder="Username" />
+          <input id="regPass" type="password" placeholder="Contraseña (mín 8)" />
+          <button onclick="register()">Registrarme</button>
+        </div>
+        <div>
+          <input id="loginId" placeholder="Email o username" />
+          <input id="loginPass" type="password" placeholder="Contraseña" />
+          <button onclick="login()" class="ghost">Entrar</button>
+        </div>
+      </div>
+      <p class="error" id="authError"></p>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="feed">📰 Feed</button>
+      <button class="tab" data-tab="publicar">✍️ Publicar</button>
+      <button class="tab" data-tab="usuarios">👥 Usuarios</button>
+      <button class="tab" data-tab="notifs">🔔 Notificaciones</button>
+    </div>
+
+    <!-- FEED -->
+    <div id="tab-feed">
+      <div id="feedList"><p class="muted">Cargando feed…</p></div>
+    </div>
+
+    <!-- PUBLICAR -->
+    <div id="tab-publicar" class="hidden">
+      <div class="card">
+        <h3>✍️ Crear post</h3>
+        <textarea id="postContent" placeholder="¿Qué estás pensando?"></textarea>
+        <input id="postTags" placeholder="Tags separados por coma (ej: dev, api)" />
+        <button onclick="createPost()">Publicar</button>
+        <p class="error" id="postError"></p>
+      </div>
+      <div class="card">
+        <h3>🔍 Buscar posts</h3>
+        <div class="row">
+          <input id="searchQ" placeholder="Texto a buscar…" />
+          <button onclick="searchPosts()" class="ghost">Buscar</button>
+        </div>
+        <div id="searchResults"></div>
+      </div>
+    </div>
+
+    <!-- USUARIOS -->
+    <div id="tab-usuarios" class="hidden">
+      <div class="card">
+        <h3>👥 Ver perfil y seguir</h3>
+        <div class="row">
+          <input id="usernameInput" placeholder="Username (ej: anacodes)" />
+          <button onclick="loadProfile()" class="ghost">Ver perfil</button>
+          <button onclick="follow()" class="ghost">Seguir/Dejar de seguir</button>
+        </div>
+        <div id="profileCard" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- NOTIFICACIONES -->
+    <div id="tab-notifs" class="hidden">
+      <div class="card">
+        <div class="flex-between">
+          <h3>🔔 Notificaciones</h3>
+          <button class="ghost small" onclick="readAll()">Marcar todas leídas</button>
+        </div>
+        <div id="notifList"><p class="muted">Cargando…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const API = "/api/v1";
+    const $ = (id) => document.getElementById(id);
+    let socket = null;
+
+    function token() { return localStorage.getItem("accessToken"); }
+    function showToast(msg) {
+      const t = $("toast"); t.textContent = msg; t.style.display = "block";
+      setTimeout(() => (t.style.display = "none"), 3000);
+    }
+    async function api(path, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (token()) headers["Authorization"] = "Bearer " + token();
+      const res = await fetch(API + path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || res.statusText);
+      return data;
+    }
+
+    // TABS
+    document.querySelectorAll(".tab").forEach((t) =>
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
+        ["feed", "publicar", "usuarios", "notifs"].forEach((n) =>
+          $("tab-" + n).classList.toggle("hidden", n !== t.dataset.tab)
+        );
+        if (t.dataset.tab === "notifs") loadNotifs();
+        if (t.dataset.tab === "feed") loadFeed();
+      })
+    );
+
+    // AUTH
+    async function register() {
+      try {
+        const data = await api("/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            name: $("regName").value, email: $("regEmail").value,
+            username: $("regUser").value, password: $("regPass").value,
+          }),
+        });
+        saveSession(data); $("authError").textContent = "";
+        showToast("Bienvenido, " + data.user.name + "!");
+      } catch (e) { $("authError").textContent = e.message; }
+    }
+    async function login() {
+      try {
+        const data = await api("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ identifier: $("loginId").value, password: $("loginPass").value }),
+        });
+        saveSession(data); $("authError").textContent = "";
+        showToast("Sesión iniciada!");
+      } catch (e) { $("authError").textContent = e.message; }
+    }
+    function saveSession(data) {
+      localStorage.setItem("accessToken", data.accessToken);
+      localStorage.setItem("refreshToken", data.refreshToken);
+      localStorage.setItem("user", JSON.stringify(data.user));
+      onAuthed();
+    }
+    function logout() {
+      localStorage.clear(); location.reload();
+    }
+
+    function onAuthed() {
+      const u = JSON.parse(localStorage.getItem("user") || "null");
+      $("authPanel").classList.toggle("hidden", !!u);
+      $("whoami").textContent = u ? "@" + u.username : "";
+      $("logoutBtn").classList.toggle("hidden", !u);
+      connectWs();
+      if (u) { loadFeed(); }
+    }
+
+    // FEED
+    async function loadFeed() {
+      const list = $("feedList");
+      list.innerHTML = '<p class="muted">Cargando…</p>';
+      try {
+        const data = await api("/posts/feed");
+        renderPosts(data.data, list);
+      } catch (e) {
+        list.innerHTML = '<p class="muted">Inicia sesión para ver tu feed.</p>';
+      }
+    }
+    function renderPosts(posts, el) {
+      if (!posts.length) { el.innerHTML = '<p class="muted">No hay posts.</p>'; return; }
+      el.innerHTML = posts.map((p) => `
+        <div class="post">
+          <div class="head">
+            <div class="avatar">${(p.author.name || "?")[0]}</div>
+            <div><div class="name">${p.author.name}</div><div class="meta">@${p.author.username}</div></div>
+          </div>
+          ${p.tags && p.tags.length ? `<div class="tags">${p.tags.map((t) => `<span class="tag">#${t}</span>`).join("")}</div>` : ""}
+          <div class="content">${escapeHtml(p.content)}</div>
+          <div class="actions">
+            <button class="${p.likedByMe ? "liked" : ""}" onclick="like('${p.id}', this)">❤️ ${p._count.likes} Likes</button>
+            <button onclick="toggleComments('${p.id}')">💬 ${p._count.comments} Comentarios</button>
+          </div>
+          <div id="comments-${p.id}" class="comments-box"></div>
+        </div>
+      `).join("");
+    }
+    async function like(id, btn) {
+      try {
+        const liked = btn.classList.contains("liked");
+        await api(`/posts/${id}/like`, { method: liked ? "DELETE" : "POST" });
+        loadFeed();
+      } catch (e) { showToast(e.message); }
+    }
+    async function toggleComments(id) {
+      const box = $("comments-" + id);
+      if (box.dataset.open) { box.innerHTML = ""; box.dataset.open = ""; return; }
+      const data = await api(`/posts/${id}/comments`);
+      box.dataset.open = "1";
+      box.innerHTML = '<div class="row" style="margin-top:8px"><input id="cinput-' + id + '" placeholder="Escribe un comentario…"/><button class="small" onclick="addComment(\'' + id + '\')">Enviar</button></div>' +
+        (data.data || []).map((c) => `<div class="comment"><b>@${c.author.username}</b> ${escapeHtml(c.content)}</div>`).join("");
+    }
+    async function addComment(postId) {
+      await api(`/posts/${postId}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ content: $("cinput-" + postId).value }),
+      });
+      showToast("Comentario publicado");
+      toggleComments(postId); toggleComments(postId);
+    }
+
+    // PUBLICAR
+    async function createPost() {
+      try {
+        const tags = $("postTags").value.split(",").map((t) => t.trim()).filter(Boolean);
+        await api("/posts", { method: "POST", body: JSON.stringify({ content: $("postContent").value, tags }) });
+        $("postContent").value = ""; $("postTags").value = "";
+        showToast("Post publicado!");
+        loadFeed();
+      } catch (e) { $("postError").textContent = e.message; }
+    }
+    async function searchPosts() {
+      const data = await api("/posts?search=" + encodeURIComponent($("searchQ").value));
+      const el = $("searchResults");
+      el.innerHTML = data.data.length
+        ? data.data.map((p) => `<div class="post"><div class="content">${escapeHtml(p.content)}</div><div class="meta">@${p.author.username}</div></div>`).join("")
+        : '<p class="muted">Sin resultados.</p>';
+    }
+
+    // USUARIOS
+    async function loadProfile() {
+      const u = $("usernameInput").value.trim();
+      const p = await api("/users/" + u);
+      $("profileCard").innerHTML = `
+        <div class="flex-between">
+          <div><div class="name" style="font-size:16px">${p.name}</div><div class="muted">@${p.username}</div></div>
+          <button class="${p.isFollowing ? "danger" : ""} small" onclick="follow()">${p.isFollowing ? "Dejar de seguir" : "Seguir"}</button>
+        </div>
+        <p class="muted" style="margin-top:8px">${p.bio || ""}</p>
+        <p class="muted" style="margin-top:8px">👥 ${p._count.followers} seguidores · ${p._count.following} siguiendo · 📝 ${p._count.posts} posts</p>
+      `;
+    }
+    async function follow() {
+      const u = $("usernameInput").value.trim();
+      await api(`/users/${u}/follow`, { method: "POST" });
+      showToast("Ahora sigues a @" + u);
+      loadProfile();
+    }
+
+    // NOTIFICACIONES
+    async function loadNotifs() {
+      const data = await api("/notifications");
+      const el = $("notifList");
+      el.innerHTML = data.data.length
+        ? data.data.map((n) => `<div class="n-item ${n.read ? "" : "unread"}">${n.type === "LIKE" ? "❤️" : n.type === "COMMENT" ? "💬" : "👥"} ${n.type} — ${n.actor ? "@" + n.actor.username : ""}</div>`).join("")
+        : '<p class="muted">Sin notificaciones.</p>';
+    }
+    async function readAll() { await api("/notifications/read-all", { method: "POST" }); loadNotifs(); }
+
+    function connectWs() {
+      if (!token()) return;
+      if (socket) socket.disconnect();
+      socket = io("/notifications", { auth: { token: token() } });
+      socket.on("connect", () => { $("ws").textContent = "WS: conectado"; $("ws").className = "badge ok"; });
+      socket.on("disconnect", () => { $("ws").textContent = "WS: —"; $("ws").className = "badge"; });
+      socket.on("notification", (n) => { showToast("Nueva notificación: " + n.type); loadNotifs(); });
+    }
+
+    function escapeHtml(s) {
+      return (s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    // Init
+    fetch(API + "/health").then((r) => r.json()).then((d) => {
+      $("conn").textContent = "API: " + d.status;
+      $("conn").className = "badge " + (d.status === "ok" ? "ok" : "");
+    }).catch(() => ($("conn").textContent = "API: caída"));
+    onAuthed();
+  </script>
+</body>
+</html>
