@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+
+# build
+/dist
+/.nest
+
+# environment
+.env
+.env.local
+.env.*.local
+
+# logs
+*.log
+npm-debug.log*
+
+# coverage
+/coverage
+
+# database
+*.db
+*.db-journal
+
+# OS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# docker
+*.pid
